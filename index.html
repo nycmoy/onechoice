@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>One Decision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --bg:        #0a0a0c;
+  --bg2:       #0f0f13;
+  --card:      #16161a;
+  --card2:     #1c1c22;
+  --border:    rgba(255,255,255,0.07);
+  --border2:   rgba(255,255,255,0.14);
+  --text:      #e8e8f2;
+  --text2:     #7070a0;
+  --text3:     #38384a;
+  --accent:    #4fc3f7;
+  --purple:    #9b7fe8;
+  --danger:    #ff4444;
+  --warn:      #ffbb33;
+  --safe:      #44cc88;
+  --r:         14px;
+  --r-sm:      10px;
+  --trans:     0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  line-height: 1.55;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: all 0.8s ease;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+
+/* ============================================================
+   VISION STATES
+   ============================================================ */
+body.v-impaired { 
+  text-shadow: 1px 0 1px rgba(255,255,255,0.3), -1px 0 1px rgba(79,195,247,0.3);
+  filter: blur(0.3px) saturate(1.2); 
+}
+body.v-drunk { 
+  text-shadow: 1.5px 0 2px rgba(255,255,255,0.4), -1.5px 0 2px rgba(79,195,247,0.4);
+  filter: blur(0.6px) saturate(1.4) brightness(0.9); 
+}
+body.v-poisoned { 
+  background-color: #000 !important; 
+  text-shadow: 1px 0 3px rgba(255,0,0,0.3);
+}
+body.v-poisoned .card, body.v-poisoned .scene-header, body.v-poisoned .choice-btn {
+  background-color: #030303 !important;
+  border-color: rgba(255,68,68,0.2) !important;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+#app { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; }
+.scene { display: none; flex-direction: column; width: 100%; max-width: 480px; min-height: 100dvh; padding: 0 0 80px; animation: sceneFadeIn 0.6s ease both; }
+.scene.active { display: flex; }
+@keyframes sceneFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ============================================================
+   UI COMPONENTS
+   ============================================================ */
+#progress-wrap { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.04); z-index: 200; }
+#progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--danger)); width: 0%; transition: width 0.9s cubic-bezier(0.4,0,0.2,1); }
+.scene-header { padding: 56px 24px 24px; position: relative; }
+.scene-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.scene-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--text3); display: inline-block; }
+.scene-title { font-family: 'Syne', sans-serif; font-size: clamp(1.6rem, 6vw, 2.4rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--text); }
+.scene-title .accent { color: var(--accent); }
+.scene-title .danger { color: var(--danger); }
+.scene-body { flex: 1; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+.prose { font-size: 0.96rem; line-height: 1.75; color: var(--text2); }
+.prose strong { color: var(--text); font-weight: 500; }
+.monologue { background: rgba(155,127,232,0.08); border-left: 2px solid var(--purple); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 16px 18px; font-style: italic; font-size: 0.93rem; line-height: 1.7; color: rgba(155,127,232,0.95); }
+.danger-block { background: rgba(255,68,68,0.07); border: 1px solid rgba(255,68,68,0.2); border-radius: var(--r); padding: 16px 18px; }
+.danger-block .block-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--danger); margin-bottom: 10px; }
+.danger-block ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.danger-block ul li { font-size: 0.88rem; color: var(--text); display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.danger-block ul li::before { content: '→'; color: var(--danger); flex-shrink: 0; margin-top: 1px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; transition: background 0.8s, border 0.8s; }
+.btn-wrap { display: flex; flex-direction: column; gap: 10px; padding: 0 20px; margin-top: 8px; }
+.btn { width: 100%; padding: 15px 22px; border-radius: 100px; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.01em; transition: all var(--trans); text-align: center; display: block; position: relative; overflow: hidden; }
+.btn-primary { background: var(--accent); color: #000; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-safe { background: var(--safe); color: #000; }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-surface { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+.choice-btn { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 15px 18px; text-align: left; color: var(--text); font-size: 0.91rem; line-height: 1.45; width: 100%; display: block; transition: all var(--trans); }
+.choice-btn:hover { border-color: var(--border2); background: var(--card2); transform: translateX(3px); }
+.lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); margin-bottom: 10px; display: block;}
+
+/* Quiz Styles */
+.quiz-opt { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--r-sm); padding: 13px 17px; text-align: left; color: var(--text); font-size: 0.9rem; line-height: 1.4; width: 100%; display: block; margin-bottom: 9px; transition: all var(--trans); cursor: pointer; }
+.quiz-opt:hover { border-color: var(--border2); background: var(--card2); }
+.quiz-opt.correct { border-color: var(--safe); background: rgba(68,204,136,0.1); color: var(--safe); cursor: default; }
+.quiz-opt.wrong { border-color: var(--danger); background: rgba(255,68,68,0.1); color: var(--danger); cursor: default; }
+.quiz-feedback { border-radius: var(--r-sm); padding: 14px 16px; font-size: 0.87rem; line-height: 1.6; display: none; margin-bottom: 10px; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(68,204,136,0.08); color: var(--safe); border: 1px solid rgba(68,204,136,0.22); }
+.quiz-feedback.wrong { background: rgba(255,68,68,0.08); color: #ff8888; border: 1px solid rgba(255,68,68,0.22); }
+
+/* Phone & Texts */
+.phone { background: #000; border-radius: 36px; border: 5px solid #1e1e22; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,0.6); max-width: 360px; margin: 0 auto; width: 100%; }
+.phone-status { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 4px; font-size: 11px; font-weight: 600; color: #fff; }
+.phone-header { display: flex; align-items: center; gap: 11px; padding: 10px 18px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.phone-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; }
+.phone-name { font-weight: 600; font-size: 0.9rem; color: #fff; }
+.phone-body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 7px; min-height: 140px; }
+.msg { max-width: 80%; padding: 9px 13px; border-radius: 18px; font-size: 0.84rem; line-height: 1.45; }
+.msg-them { background: #2c2c2e; color: #f0f0f0; border-bottom-left-radius: 4px; align-self: flex-start; }
+
+/* Timer */
+.timer-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.timer-label-txt { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); }
+.timer-clock { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.timer-track { background: var(--card2); border-radius: 100px; height: 5px; overflow: hidden; }
+.timer-fill { height: 100%; border-radius: 100px; transition: width 0.25s linear, background 0.5s; }
+
+/* Respond Steps */
+.step { display: flex; align-items: flex-start; gap: 13px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px 16px; cursor: pointer; transition: all var(--trans); margin-bottom: 9px; }
+.step.done { border-color: var(--safe); background: rgba(68,204,136,0.07); cursor: default; }
+.step.missed { border-color: var(--danger); background: rgba(255,68,68,0.07); opacity: 0.6; cursor: default; }
+.step-num { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.08); color: var(--text2); flex-shrink: 0; transition: all 0.3s; }
+.step.done .step-num { background: var(--safe); color: #000; }
+.step.missed .step-num { background: var(--danger); color: #fff; }
+.step-title { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+.step-sub { font-size: 0.75rem; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+
+/* Overdose Visuals */
+.overdose-vision { background: #000; border-radius: var(--r); padding: 24px 20px; border: 2px solid rgba(255,68,68,0.35); position: relative; overflow: hidden; }
+.overdose-label { font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--danger); margin-bottom: 12px; animation: blink 1.2s ease-in-out infinite; }
+.overdose-text { font-size: 0.88rem; line-height: 1.75; color: rgba(255,255,255,0.9); position: relative; z-index: 1; white-space: pre-line; }
+
+/* General Utilities */
+.stat-chips { position: fixed; top: 8px; right: 16px; display: none; gap: 8px; z-index: 100; }
+.stat-chips.visible { display: flex; }
+.stat-chip { background: rgba(10,10,12,0.9); border: 1px solid var(--border); border-radius: 100px; padding: 3px 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; backdrop-filter: blur(12px); }
+#sound-btn { position: fixed; bottom: 24px; right: 18px; width: 38px; height: 38px; border-radius: 50%; background: rgba(22,22,26,0.92); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; z-index: 200; backdrop-filter: blur(12px); }
+
+.intro-hero { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 60px 28px; background: radial-gradient(ellipse 80% 60% at 50% 110%, rgba(79,195,247,0.05) 0%, transparent 70%), var(--bg); }
+.intro-logo { font-family: 'Syne', sans-serif; font-size: clamp(2.8rem, 10vw, 5rem); font-weight: 800; line-height: 1; margin-bottom: 6px; }
+.intro-logo .line2 { color: var(--accent); }
+.intro-sub { font-size: 1rem; color: var(--text2); line-height: 1.65; margin-bottom: 32px; max-width: 320px; }
+.intro-list { list-style: none; text-align: left; margin-bottom: 36px; max-width: 300px; }
+.intro-list li { display: flex; gap: 12px; font-size: 0.9rem; color: var(--text2); padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.intro-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+.age-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 18px 20px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; transition: all var(--trans); }
+.age-card:hover { border-color: var(--border2); background: var(--card2); transform: translateX(4px); }
+.age-card-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.age-card-sub { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+
+/* Reflection UI */
+.coach-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.coach-item:last-child { border-bottom: none; }
+.coach-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; margin-top: 2px; }
+.coach-icon.good { background: var(--safe); color: #000; }
+.coach-icon.warn { background: var(--warn); color: #000; }
+.coach-icon.bad { background: var(--danger); color: #fff; }
+.coach-text { font-size: 0.86rem; line-height: 1.55; color: var(--text); flex: 1; }
+.score-ring-wrap { position: relative; width: 100px; height: 100px; margin: 0 auto 16px; }
+.score-ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.score-ring-circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+.score-num { font-family: 'Syne', sans-serif; font-size: 1.7rem; font-weight: 800; }
+.spacer { height: 12px; }
+
+/* Pill Game Specifics */
+.pill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px; }
+.pill-card { background: var(--card); border: 2px solid var(--border); border-radius: var(--r); padding: 18px 14px; text-align: center; cursor: pointer; position: relative; transition: all 0.3s ease; }
+.pill-card.selected { border-color: var(--accent); background: rgba(79,195,247,0.1); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(79,195,247,0.15); }
+.pill-card.correct { border-color: var(--safe); background: rgba(68,204,136,0.08); }
+.pill-card.wrong { border-color: var(--danger); background: rgba(255,68,68,0.08); }
+.pill-card.revealed { cursor: default; transform: none !important; box-shadow: none !important; }
+.pill-pill { width: 54px; height: 24px; border-radius: 12px; margin: 0 auto 11px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; }
+.pill-real-c { background: linear-gradient(135deg,#4a80d0,#2f5fa0); }
+.pill-fake-c { background: linear-gradient(135deg,#b84040,#882020); }
+.pill-name { font-size: 0.78rem; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.pill-reveal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2rem; background: rgba(0,0,0,0.5); border-radius: calc(var(--r) - 2px); opacity: 0; transition: opacity 0.3s; }
+.pill-card.correct .pill-reveal, .pill-card.wrong .pill-reveal { opacity: 1; }
+
+.resource-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.resource-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 12px; text-align: center; text-decoration: none; display: block; transition: all var(--trans); }
+.resource-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.resource-emoji { font-size: 1.4rem; margin-bottom: 6px; }
+.resource-title { font-size: 0.8rem; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.resource-desc { font-size: 0.72rem; color: var(--text2); }
+
+.narcan-step { display: flex; gap: 13px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.narcan-step:last-child { border-bottom: none; }
+.narcan-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #000; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+.narcan-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 3px; color: var(--text); }
+.narcan-desc { font-size: 0.8rem; color: var(--text2); line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<div id="progress-wrap"><div id="progress-fill"></div></div>
+<div class="stat-chips" id="stat-chips">
+  <div class="stat-chip" id="chip-good" style="color:var(--safe)">0 safe</div>
+  <div class="stat-chip" id="chip-risky" style="color:var(--danger)">0 risky</div>
+</div>
+<button id="sound-btn" title="Toggle sound">🔊</button>
+
+<div id="app">
+
+<div id="s-intro" class="scene active">
+  <div class="intro-hero">
+    <div class="intro-logo"><div>ONE</div><div class="line2">DECISION.</div></div>
+    <p class="intro-sub">This isn't a lesson.<br>It's a simulation. Your choices are real.</p>
+    <ul class="intro-list">
+      <li>Dynamic story paths based entirely on your choices.</li>
+      <li>No lectures. No judgment. Just reality.</li>
+      <li>What you learn here could save your life.</li>
+    </ul>
+    <button class="btn btn-primary" style="width:260px;" onclick="startExp()">Enter →</button>
+  </div>
+</div>
+
+<div id="s-age" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Before we begin</div><h1 class="scene-title">How old<br>are you?</h1></div>
+  <div class="scene-body"><p class="prose">Your age shapes the story. It changes what's at stake for you personally.</p></div>
+  <div class="spacer"></div>
+  <div class="age-options">
+    <div class="age-card" onclick="setAge('youth')"><div><div class="age-card-title">Under 18</div><div class="age-card-sub">High school · Living at home</div></div><div style="color:var(--text3);">→</div></div>
+    <div class="age-card" onclick="setAge('ya')"><div><div class="age-card-title">18–20</div><div class="age-card-sub">College · Financial aid</div></div><div style="color:var(--text3);">→</div></div>
+    <div class="age-card" onclick="setAge('adult')"><div><div class="age-card-title">21+</div><div class="age-card-sub">Working · Building a career</div></div><div style="color:var(--text3);">→</div></div>
+  </div>
+</div>
+
+<div id="s-pill" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Before the story starts</div><h1 class="scene-title">Spot the<br><span class="accent">fake.</span></h1></div>
+  <div class="scene-body"><p class="prose">Counterfeit pills are pressed by dealers to look identical to real prescriptions. They add fentanyl because it's cheap and potent. <strong>Tap the real pills, then submit your choices.</strong></p></div>
+  <div class="spacer"></div>
+  <div class="pill-grid" id="pill-grid"></div>
+  <div class="scene-body" id="pill-submit-wrap" style="margin-top:16px;">
+    <button class="btn btn-surface" onclick="submitPills()">Submit Selections</button>
+  </div>
+  <div class="scene-body" id="pill-result" style="display:none; margin-top:16px;">
+    <div class="danger-block" id="pill-result-text"></div>
+    <button class="btn btn-primary" onclick="goTo('jordan-text')">Continue →</button>
+  </div>
+</div>
+
+<div id="s-jordan-text" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Friday · 8:47 PM</div><h1 class="scene-title">The<br>invite.</h1></div>
+  <div class="scene-body">
+    <p class="prose">Your best friend Jordan texts you out of nowhere.</p>
+    <div class="phone">
+      <div class="phone-status"><span>8:47 PM</span><span>●●●●●</span><span>81%</span></div>
+      <div class="phone-header"><div class="phone-avatar" style="background:linear-gradient(135deg,#4fc3f7,#0077a8);">J</div><div><div class="phone-name">Jordan</div></div></div>
+      <div class="phone-body">
+        <div class="msg msg-them">yo are you doing anything tonight</div>
+        <div class="msg msg-them">marcus is throwing something lowkey at his place</div>
+        <div class="msg msg-them">like 20 people max. good vibes only</div>
+        <div class="msg msg-them">you coming through?</div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="setGoToParty(true)">"Yeah, I'm down. See you there."</button>
+    <button class="choice-btn" onclick="setGoToParty(false)">"Nah, I'm gonna stay in tonight."</button>
+  </div>
+</div>
+
+<div id="s-store" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Gas Station · 9:05 PM</div><h1 class="scene-title">The pit<br>stop.</h1></div>
+  <div class="scene-body">
+    <p class="prose">On the way to the party, you pull into a gas station. While checking out at the counter, you see a small basket with a harm reduction sign.</p>
+    <div class="monologue">"Free Naloxone (Narcan) Nasal Spray. Take one, save a life."</div>
+    <p class="prose">It's a small box. Carrying it feels dramatic. Like you're planning on something terrible happening.</p>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="setNarcan(true)">Grab a box. Better to have it and not need it.</button>
+    <button class="choice-btn" onclick="setNarcan(false)">Leave it. You're just heading to a regular party.</button>
+  </div>
+</div>
+
+<div id="s-stay-home" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Friday · 11:34 PM</div><h1 class="scene-title">Staying<br>in.</h1></div>
+  <div class="scene-body">
+    <p class="prose">You decided to skip the party. You're in bed scrolling your phone when a call comes in. It's Alex. She's at Marcus's house.</p>
+    <div class="monologue">"Hey... something is wrong with Jordan. He took something earlier and he won't wake up. Marcus won't let us call 911 because his parents will kill him."</div>
+    <p class="prose">Your blood runs cold. Jordan is your best friend.</p>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="callHelp('witness','yes')">"I'm calling 911 right now. Put me on speaker."</button>
+    <button class="choice-btn" onclick="callHelp('witness','no')">"I'm driving over there right now, don't do anything yet."</button>
+  </div>
+</div>
+
+<div id="s-arrive" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Marcus's House · 9:22 PM</div><h1 class="scene-title">You<br>arrive.</h1></div>
+  <div class="scene-body">
+    <p class="prose">The party is small. Music, low lights, people you mostly know. Marcus meets you at the door — relaxed, grinning. He holds out his hand.</p>
+    <div class="monologue">"Hey — take one of these. It's just a Xanny. Makes everything smoother."</div>
+    <p class="prose">It's a small white pill. Marcus gets these from the same guy every weekend.</p>
+    <div class="monologue" id="arrive-monologue">Loading...</div>
+  </div>
+  <div class="btn-wrap">
+    <span class="lbl">Do you take it?</span>
+    <button class="choice-btn" onclick="takeXanax(true)">Take it. It's just a Xanny — you'll be fine.</button>
+    <button class="choice-btn" onclick="takeXanax(false)">Pass. You're good without it.</button>
+  </div>
+</div>
+
+<div id="s-hold-pill" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">The Doorway · 9:23 PM</div><h1 class="scene-title">The<br>favor.</h1></div>
+  <div class="scene-body">
+    <p class="prose">You shake your head. Marcus shrugs and hands it to you anyway.</p>
+    <div class="monologue">"Cool. Hey, Jordan went to the backyard a minute ago. He asked me for one of these earlier. Can you just hand it to him?"</div>
+    <p class="prose">You take the pill. It's sitting in your pocket.</p>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-surface" onclick="goTo('find-jordan')">Head inside to find Jordan →</button>
+  </div>
+</div>
+
+<div id="s-find-jordan" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">The Kitchen · 9:30 PM</div><h1 class="scene-title">Jordan.</h1></div>
+  <div class="scene-body">
+    <p class="prose">You find Jordan pouring a drink in the kitchen. He looks like he's already had a few.</p>
+    <div class="monologue">"Glad you made it, bro!"</div>
+    <p class="prose">You feel the pill in your pocket.</p>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="givePillToJordan(true)">"Marcus told me to give this to you."</button>
+    <button class="choice-btn" onclick="givePillToJordan(false)">Say nothing. Keep the pill in your pocket.</button>
+  </div>
+</div>
+
+<div id="s-kitchen" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">The Kitchen · 10:05 PM</div><h1 class="scene-title">The<br>pours.</h1></div>
+  <div class="scene-body">
+    <p class="prose">Jordan slaps a red cup into your hand — something mixed, smells sweet.</p>
+    <div class="monologue">"Relax. One drink. You're at a party."</div>
+    <div id="drink1-xanax-warning" style="display:none;">
+      <div class="danger-block">
+        <div class="block-label">⚠ You already took a Xanax</div>
+        <ul><li>Mixing alcohol with benzodiazepines multiplies both effects unpredictably.</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="handleDrink(1)">Take the drink. One won't hurt.</button>
+    <button class="choice-btn" onclick="handleDrink(0)">Pass. Water's fine tonight.</button>
+  </div>
+</div>
+
+<div id="s-drink2" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Kitchen · 10:22 PM</div><h1 class="scene-title">One<br>more?</h1></div>
+  <div class="scene-body">
+    <p class="prose">The first one went down easy. You feel warm, loose. Jordan is already pouring another.</p>
+    <div class="monologue">"You're barely even buzzed. Come on."</div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="handleDrink(2)">Yeah, one more shot.</button>
+    <button class="choice-btn" onclick="routeClimax()">Cut yourself off. You're good.</button>
+  </div>
+</div>
+
+<div id="s-home-sleep" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Your Room · 1:15 AM</div><h1 class="scene-title">Can't<br>sleep.</h1></div>
+  <div class="scene-body">
+    <p class="prose">You left the party early. You're lying in bed, staring at the ceiling. Your mind is racing.</p>
+    <p class="prose">You reach into your pocket and feel the Xanax Marcus gave you to hold for Jordan.</p>
+    <div class="monologue">"It's just to take the edge off. People take these to sleep all the time."</div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="triggerPoisoning(false, false)">Take the pill and go to sleep.</button>
+    <button class="choice-btn" style="opacity:0.5" onclick="goTo('home-sleep-4am')">Try to resist... (Tired)</button>
+  </div>
+</div>
+
+<div id="s-home-sleep-4am" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Your Room · 4:00 AM</div><h1 class="scene-title">Exhausted.</h1></div>
+  <div class="scene-body">
+    <p class="prose">It's 4:00 AM. You are staring at the wall. You still haven't slept, and your alarm goes off in two hours.</p>
+    <p class="prose">The pill is sitting on your nightstand.</p>
+    <div class="monologue">"I can't do this all night. I just need a couple hours of sleep. One pill isn't going to hurt me."</div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="triggerPoisoning(false, false)">Take the pill.</button>
+  </div>
+</div>
+
+<div id="s-sober-observe" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Living Room · 11:42 PM</div><h1 class="scene-title">You<br>notice.</h1></div>
+  <div class="scene-body">
+    <p class="prose">Because you didn't drink heavily, your head is clear. You look over. Jordan is slumped against the wall. His head is dropped forward. You can hear him breathing from across the room. It sounds wrong — too slow, too wet, like he's underwater.</p>
+    <div class="monologue">"He probably just passed out. I should just let him sleep it off... right?"</div>
+    <div class="danger-block">
+      <div class="block-label">What you're actually hearing</div>
+      <ul>
+        <li>Slow, rattling "agonal" breathing — a sign of respiratory depression</li>
+        <li>His lips have a grayish tint you didn't notice before</li>
+      </ul>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="witnessResponse('check')">Go check on him right now.</button>
+    <button class="choice-btn" onclick="witnessResponse('wait')">Give it a few more minutes.</button>
+  </div>
+</div>
+
+<div id="s-witness-od" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow" id="witness-tag">🚨 Right Now</div><h1 class="scene-title" id="witness-head">Jordan<br><span class="danger">isn't okay.</span></h1></div>
+  <div class="scene-body" id="witness-body">
+    <p class="prose" id="witness-story">Loading...</p>
+    <div class="danger-block">
+      <div class="block-label">Signs of fentanyl poisoning</div>
+      <ul>
+        <li>Blue or gray lips and fingertips</li>
+        <li>Slow, shallow, or stopped breathing</li>
+        <li>Completely unresponsive</li>
+      </ul>
+    </div>
+    <div class="monologue" id="witness-dilemma">Loading...</div>
+  </div>
+  <div class="btn-wrap">
+    <span class="lbl">What do you do?</span>
+    <button class="choice-btn" onclick="callHelp('witness','yes')">Call 911. Now. Life first.</button>
+    <button class="choice-btn" onclick="callHelp('witness','no')">Wait — I don't want to get busted.</button>
+  </div>
+</div>
+
+<div id="s-adderall-trap" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">12:30 AM · Panic</div><h1 class="scene-title">You<br>have to drive.</h1></div>
+  <div class="scene-body">
+    <p class="prose">It hits you all at once: you have to be home. Your car is outside. You feel way too heavy to drive.</p>
+    <div class="monologue">"I can't leave my car here. I just need to feel normal for 20 minutes and get home."</div>
+    <p class="prose">Alex appears from the kitchen. She hands you an orange pill.</p>
+    <div class="phone">
+      <div class="phone-status"><span>12:31 AM</span><span>●●●●◦</span><span>34%</span></div>
+      <div class="phone-header"><div class="phone-avatar" style="background:linear-gradient(135deg,#ff7eb3,#ff4480);">A</div><div><div class="phone-name">Alex</div></div></div>
+      <div class="phone-body">
+        <div class="msg msg-them">hey you look rough lol</div>
+        <div class="msg msg-them">take one of these it's literally just adderall</div>
+        <div class="msg msg-them">clears you up in 20 min trust me</div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-wrap" id="adderall-btn-wrap">
+    </div>
+</div>
+
+<div id="s-adderall-forced" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">12:31 AM</div><h1 class="scene-title">You can't<br><span class="danger">resist.</span></h1></div>
+  <div class="scene-body">
+    <p class="prose">You shake your head, trying to refuse. But Alex pushes it into your hand.</p>
+    <div class="monologue">"Come on, you're a mess. Just take it so you can drive. I promise."</div>
+    <p class="prose">Your judgment is gone from the drinks. Your resistance crumbles. You just want to get home.</p>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="triggerPoisoning(true, false)">Swallow the pill →</button>
+  </div>
+</div>
+
+<div id="s-car-poisoning" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">1:15 AM · On the road</div><h1 class="scene-title">Tunnel<br><span class="danger">Vision.</span></h1></div>
+  <div class="scene-body">
+    <div class="overdose-vision">
+      <div class="overdose-label">FENTANYL POISONING</div>
+      <div class="overdose-text">You are driving down a dark road. Suddenly, the streetlights smear into streaks. Your chest tightens like a vice. 
+
+You manage to pull the car over onto the shoulder and put it in park. You try to reach for your phone, but your arms won't move. You are completely alone.</div>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="choice-btn" onclick="finish('car-dead')">Your eyes close...</button>
+  </div>
+</div>
+
+<div id="s-symptoms" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">12:51 AM · Something is wrong</div><h1 class="scene-title">The room<br>shifts.</h1></div>
+  <div class="scene-body">
+    <p class="prose">Twenty minutes pass. You feel strange. Not drunk-strange. Wrong-strange.</p>
+    <p class="prose">Your legs feel like they're filled with concrete. You try to stand up and your knees buckle.</p>
+    <div class="monologue">"I need to lie down. I just need one minute. This will pass."</div>
+    <p class="prose">But it doesn't pass. Your chest feels heavy. Breathing requires more focus than it should. Each breath feels like a decision.</p>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-surface" onclick="goTo('overdose-self')">Your vision starts to tunnel →</button></div>
+</div>
+
+<div id="s-overdose-self" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow" id="od-tag">🚨 Critical</div><h1 class="scene-title">You're<br><span class="danger">going under.</span></h1></div>
+  <div class="scene-body">
+    <div class="overdose-vision">
+      <div class="overdose-label">FENTANYL POISONING</div>
+      <div class="overdose-text">The room vanishes into complete black. Sound goes first. Then your arms stop responding.
+
+Your brain knows it needs to breathe but it can't remember how to send the signal. It's not unconsciousness. It's worse. You're completely aware, trapped inside your body, and you can't make a sound.</div>
+    </div>
+    <div class="monologue" id="od-stakes">Loading...</div>
+  </div>
+  <div class="btn-wrap" id="od-self-choices"></div>
+</div>
+
+<div id="s-hesitation" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">The cost of waiting</div><h1 class="scene-title" id="hesit-head">Every<br>second.</h1></div>
+  <div class="scene-body">
+    <div class="danger-block">
+      <div class="block-label">Without oxygen</div>
+      <ul>
+        <li>At 4–6 minutes: irreversible neurological damage becomes likely.</li>
+        <li>Narcan can reverse this — but only if it arrives in time.</li>
+      </ul>
+    </div>
+    <p class="prose" id="hesit-text">Loading...</p>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-surface" id="hesit-btn">Call 911 now →</button></div>
+</div>
+
+<div id="s-respond" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">🚨 Emergency response</div><h1 class="scene-title" id="respond-head">Act.<br>Right now.</h1></div>
+  <div class="scene-body">
+    <p class="prose" id="respond-intro">Loading...</p>
+    <div id="timer-wrap">
+      <div class="timer-row"><span class="timer-label-txt">Time remaining</span><span class="timer-clock" id="timer-clock" style="color:var(--safe)">2:00</span></div>
+      <div class="timer-track"><div class="timer-fill" id="timer-fill" style="width:100%;background:var(--safe)"></div></div>
+    </div>
+  </div>
+  <div id="respond-steps" style="padding:0 20px;"></div>
+  <div id="respond-result" style="padding:0 20px; display:none;"></div>
+</div>
+
+<div id="s-quiz" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow">Knowledge check</div><h1 class="scene-title">What did<br>you learn?</h1></div>
+  <div class="scene-body">
+    <div id="quiz-progress-wrap">
+      <div class="timer-row"><span class="lbl" style="margin:0;" id="quiz-progress-label">Question 1 of 5</span></div>
+      <div class="timer-track" style="margin-bottom:16px;"><div class="timer-fill" id="quiz-progress-fill" style="width:0%;background:var(--accent);"></div></div>
+    </div>
+    <div id="quiz-container"></div>
+  </div>
+  <div class="btn-wrap" id="quiz-btn-wrap" style="display:none;">
+    <button class="btn btn-primary" id="quiz-next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</div>
+
+<div id="s-reflection" class="scene">
+  <div class="scene-header"><div class="scene-eyebrow" id="reflect-path-label">Your path</div><h1 class="scene-title" id="reflect-headline">Loading...</h1></div>
+  <div class="scene-body">
+    <div class="text-center" style="margin-bottom:8px;">
+      <div class="score-ring-wrap">
+        <svg viewBox="0 0 100 100" style="width:100%;height:100%;">
+          <circle class="score-ring-circle" cx="50" cy="50" r="44" stroke="rgba(255,255,255,0.07)" stroke-dasharray="276" stroke-dashoffset="0"/>
+          <circle class="score-ring-circle" id="score-circle" cx="50" cy="50" r="44" stroke="var(--accent)" stroke-dasharray="276" stroke-dashoffset="276"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div class="score-num" id="score-num">0</div>
+          <div class="score-denom">/ 10</div>
+        </div>
+      </div>
+      <p id="reflect-sub" style="font-size:0.9rem;color:var(--text2);margin-top:4px;"></p>
+    </div>
+
+    <div class="card"><div class="lbl">Your Journey</div><div id="coaching-items"></div></div>
+    <div class="card"><div class="lbl">The Lesson</div><p class="prose" id="lesson-text"></p></div>
+
+    <div class="danger-block" id="fatal-stats" style="display:none;">
+      <div class="block-label">The Reality</div>
+      <ul>
+        <li>Fentanyl is the leading cause of death for Americans aged 18–45.</li>
+        <li>In 2023, over 74,000 people died from synthetic opioid poisonings.</li>
+        <li>Most victims never knew they were taking fentanyl.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Remember These</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--danger);flex-shrink:0;">💀</span>
+          <span style="font-size:.86rem;color:var(--text);line-height:1.5;">7 out of 10 counterfeit M30 pills contain a lethal dose of fentanyl. You cannot tell them apart visually.</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;">
+          <span style="color:var(--safe);flex-shrink:0;">✓</span>
+          <span style="font-size:.86rem;color:var(--text);line-height:1.5;">Narcan is free, legal, and reverses fentanyl poisoning. It cannot hurt you if used on someone who isn't overdosing.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">How to use Narcan</div>
+      <div class="narcan-step"><div class="narcan-num">1</div><div><div class="narcan-title">Lay them on their back</div><div class="narcan-desc">Tilt head back to open the airway.</div></div></div>
+      <div class="narcan-step"><div class="narcan-num">2</div><div><div class="narcan-title">Peel foil. Insert nozzle into one nostril.</div><div class="narcan-desc">Press the plunger firmly with your thumb.</div></div></div>
+      <div class="narcan-step"><div class="narcan-num">3</div><div><div class="narcan-title">Wait 2–3 minutes</div><div class="narcan-desc">Watch for breathing to improve. Call 911 if you haven't.</div></div></div>
+      <div class="narcan-step"><div class="narcan-num">4</div><div><div class="narcan-title">Give a second dose if no response</div><div class="narcan-desc">Use the other nostril. Fentanyl often requires 2–3 doses.</div></div></div>
+      <div class="narcan-step"><div class="narcan-num">5</div><div><div class="narcan-title">Recovery position — stay with them</div><div class="narcan-desc">Roll on their side. Never leave alone until EMS arrives.</div></div></div>
+    </div>
+
+    <div class="resource-grid">
+      <a class="resource-card" href="https://nextdistro.org/narcan" target="_blank"><div class="resource-emoji">💊</div><div class="resource-title">Get Free Narcan</div><div class="resource-desc">nextdistro.org — ships free</div></a>
+      <a class="resource-card" href="https://www.samhsa.gov/find-help/national-helpline" target="_blank"><div class="resource-emoji">📞</div><div class="resource-title">SAMHSA Helpline</div><div class="resource-desc">1-800-662-4357 · 24/7 free</div></a>
+      <a class="resource-card" href="https://www.youtube.com/watch?v=0TuHv3PCQSU" target="_blank"><div class="resource-emoji">▶️</div><div class="resource-title">Narcan Demo Video</div><div class="resource-desc">2-minute how-to</div></a>
+      <a class="resource-card" href="https://988lifeline.org" target="_blank"><div class="resource-emoji">💬</div><div class="resource-title">988 Lifeline</div><div class="resource-desc">Call or text 988 anytime</div></a>
+    </div>
+
+    <button class="btn btn-ghost" style="margin-top:10px;" onclick="restartGame()">↩ Start Over</button>
+  </div>
+</div>
+
+</div><script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const STATE = {
+  age:null, history:false, wentToParty:true, tookXanax:false, hasPill:false,
+  jordanTookPill:false, drinks:0, drunkPath:false, tookAddy:false,
+  goodChoices:0, badChoices:0, decisions:[], path:null, respondWin:false,
+  pillScore:0, pillTotal:4, carriedNarcan:false, wentHomeEarly:false, callChoice:null
+};
+
+const PROGRESS = {
+  'intro':0,'age':5,'pill':10,'jordan-text':18,'store':22,'stay-home':22,
+  'arrive':26,'hold-pill':30,'find-jordan':32,'kitchen':34,
+  'drink2':40,'home-sleep':44,'home-sleep-4am':45,'sober-observe':46,'witness-od':54,
+  'adderall-trap':50,'adderall-forced':52,'car-poisoning':55,'symptoms':60,
+  'overdose-self':66,'hesitation':72,'respond':78,'quiz':86,'reflection':100
+};
+
+/* ============================================================
+   AUDIO
+   ============================================================ */
+let audioEnabled=true, audioCtx=null, heartbeatLoop=null;
+function getAudio(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function tone(freq,dur,type='sine',vol=0.12){ if(!audioEnabled)return; try{ const ctx=getAudio(),osc=ctx.createOscillator(),g=ctx.createGain(); osc.connect(g);g.connect(ctx.destination);osc.type=type;osc.frequency.value=freq;g.gain.setValueAtTime(vol,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);osc.start();osc.stop(ctx.currentTime+dur); }catch(e){} }
+function playSuccess(){ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.18,'sine',.1),i*90)); }
+function playWarn(){ [440,330].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.08),i*110)); }
+function playHeartbeat(){ tone(70,.08,'sine',.3); setTimeout(()=>{tone(60,.1,'sine',.2);}, 150); }
+function startHeartbeat(){ if(heartbeatLoop)clearInterval(heartbeatLoop); heartbeatLoop=setInterval(playHeartbeat,1100); }
+function stopHeartbeat(){ if(heartbeatLoop)clearInterval(heartbeatLoop); heartbeatLoop=null; }
+function playFlatline(){ if(!audioEnabled)return; try{ const ctx=getAudio(),o=ctx.createOscillator(),g=ctx.createGain(); o.connect(g);g.connect(ctx.destination);o.frequency.value=800;o.type='sine';g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.linearRampToValueAtTime(0,ctx.currentTime+4);o.start();o.stop(ctx.currentTime+4); }catch(e){} }
+document.getElementById('sound-btn').addEventListener('click',()=>{ audioEnabled=!audioEnabled; document.getElementById('sound-btn').textContent=audioEnabled?'🔊':'🔇'; });
+document.addEventListener('click',()=>{ if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume(); },{once:true});
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function goTo(sceneId){
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  const sc=document.getElementById('s-'+sceneId);
+  if(sc){ sc.classList.add('active'); sc.scrollTop=0; window.scrollTo(0,0); }
+  document.getElementById('progress-fill').style.width=(PROGRESS[sceneId]||0)+'%';
+  
+  document.body.className='';
+  if(sceneId==='drink2') document.body.classList.add('v-impaired');
+  if(['adderall-trap','adderall-forced','symptoms'].includes(sceneId)) document.body.classList.add('v-drunk');
+  if(sceneId==='overdose-self' || sceneId==='car-poisoning'){ document.body.classList.add('v-poisoned'); if(sceneId==='overdose-self') setupSelfOD(); startHeartbeat(); }
+  if(['hesitation','respond','quiz','reflection'].includes(sceneId)) stopHeartbeat();
+}
+
+function recordDecision(text,type){
+  STATE.decisions.push({text,type});
+  if(type==='good')STATE.goodChoices++;
+  if(type==='bad')STATE.badChoices++;
+  document.getElementById('chip-good').textContent=STATE.goodChoices+' safe';
+  document.getElementById('chip-risky').textContent=STATE.badChoices+' risky';
+  document.getElementById('stat-chips').classList.add('visible');
+}
+
+/* ============================================================
+   GAME START
+   ============================================================ */
+function startExp(){ goTo('age'); }
+
+function setAge(age){
+  STATE.age=age;
+  const mono=document.getElementById('arrive-monologue');
+  const msgs={
+    youth:'"Mom and Dad would flip. But they don\'t know where I am. Jordan gets these from the same guy every weekend and he\'s always fine."',
+    ya:'"My scholarship requires a clean record — but it\'s one pill, one night. Jordan takes these all the time. This isn\'t a drug drug."',
+    adult:'"My employer does random testing but this will be out of my system in 72 hours. I know my limits. I\'m fine."'
+  };
+  if(mono) mono.textContent=msgs[age];
+  goTo('pill');
+  buildPillGame();
+}
+
+/* ============================================================
+   PILL GAME
+   ============================================================ */
+const PILLS=[
+  {id:'a',label:'M30 Oxycodone',real:true},
+  {id:'b',label:'M30 Counterfeit',real:false},
+  {id:'c',label:'Alprazolam (Xanax)',real:true},
+  {id:'d',label:'Xanax Bar (Fake)',real:false}
+].sort(()=>Math.random()-.5);
+
+let selectedPills=[];
+
+function buildPillGame(){
+  selectedPills=[];STATE.pillScore=0;
+  let html = '';
+  PILLS.forEach(p => {
+    html += '<div class="pill-card" id="pc-' + p.id + '" onclick="togglePill(\'' + p.id + '\')">';
+    html += '<div class="pill-pill ' + (p.real?'pill-real-c':'pill-fake-c') + '">' + (p.label.includes('M30')?'M·30':'XANAX') + '</div>';
+    html += '<div class="pill-name">' + (p.real?'Authentic Prescription':'Counterfeit Press') + '</div>';
+    html += '<div class="pill-reveal">' + (p.real?'✓':'✕') + '</div></div>';
+  });
+  document.getElementById('pill-grid').innerHTML = html;
+  document.getElementById('pill-submit-wrap').style.display='block';
+  document.getElementById('pill-result').style.display='none';
+}
+
+function togglePill(id){
+  const card=document.getElementById('pc-'+id);
+  if(card.classList.contains('revealed'))return;
+  if(selectedPills.includes(id)){ selectedPills=selectedPills.filter(p=>p!==id); card.classList.remove('selected'); }
+  else{ selectedPills.push(id); card.classList.add('selected'); }
+}
+
+function submitPills(){
+  STATE.pillScore=0;let clickedFake=false;
+  PILLS.forEach(p=>{
+    const card=document.getElementById('pc-'+p.id);
+    card.classList.remove('selected');card.classList.add('revealed');
+    const sel=selectedPills.includes(p.id);
+    if(p.real){ card.classList.add('correct'); if(sel)STATE.pillScore++; }
+    else{ card.classList.add('wrong'); if(!sel)STATE.pillScore++; if(sel)clickedFake=true; }
+  });
+  document.getElementById('pill-submit-wrap').style.display='none';
+  STATE.pillScore===4?playSuccess():playWarn();
+  showPillResult(clickedFake);
+}
+
+function showPillResult(clickedFake){
+  let heading=STATE.pillScore===4?'You identified them all perfectly — but':('You got ' + STATE.pillScore + ' out of 4 correct.');
+  if(clickedFake) heading='You selected a fatal counterfeit.';
+  document.getElementById('pill-result-text').innerHTML='<div class="block-label">' + heading + '</div><ul><li>In dark social settings, fakes look identical. 7 out of 10 seized counterfeits contain a fatal micro-dose.</li></ul>';
+  document.getElementById('pill-result').style.display='block';
+}
+
+/* ============================================================
+   STORY BRANCHING
+   ============================================================ */
+function setGoToParty(goes){
+  STATE.wentToParty=goes;
+  if(goes){ recordDecision('Decided to attend the party','warn'); goTo('store'); }
+  else{ recordDecision('Decided to stay home','good'); goTo('stay-home'); }
+}
+
+function setNarcan(picked){
+  STATE.carriedNarcan=picked;
+  recordDecision(picked?'Picked up free Narcan at store checkout':'Declined free Narcan at store counter',picked?'good':'warn');
+  goTo('arrive');
+}
+
+function takeXanax(took){
+  STATE.tookXanax=took;
+  recordDecision(took?'Accepted pill from Marcus at the door':'Declined pill at the door',took?'bad':'good');
+  if(took){ document.getElementById('drink1-xanax-warning').style.display='block'; goTo('kitchen'); }
+  else{ goTo('hold-pill'); }
+}
+
+function givePillToJordan(gave){
+  if(gave){ recordDecision('Handed Jordan the doorway pill','bad'); STATE.jordanTookPill=true; STATE.hasPill=false; }
+  else{ recordDecision('Kept doorway pill in pocket','warn'); STATE.hasPill=true; STATE.jordanTookPill=false; }
+  goTo('kitchen');
+}
+
+function handleDrink(num){
+  if(num===1){ STATE.drinks=1; recordDecision('Accepted first drink','warn'); goTo('drink2'); }
+  else if(num===2){ STATE.drinks=2; STATE.drunkPath=true; recordDecision('Accepted second drink — locked into drunk path','bad'); routeClimax(); }
+  else{ STATE.drinks=0; recordDecision('Chose to stay sober all night','good'); routeClimax(); }
+}
+
+function routeClimax(){
+  if(STATE.tookXanax){ goTo('symptoms'); }
+  else if(STATE.drinks>=1){ renderAdderallTrap(); }
+  else if(STATE.hasPill){ STATE.wentHomeEarly=true; goTo('home-sleep'); }
+  else{ goTo('sober-observe'); }
+}
+
+function renderAdderallTrap() {
+  const btnWrap = document.getElementById('adderall-btn-wrap');
+  let html = '';
+  if (STATE.drinks >= 2) {
+    html += '<button class="choice-btn" onclick="triggerPoisoning(true, false)">Take it. You need to get home.</button>';
+    html += '<button class="choice-btn" style="opacity:0.6" onclick="declinePillImpaired()">Try to say no... (Impaired)</button>';
+  } else {
+    html += '<button class="choice-btn" onclick="triggerPoisoning(true, true)">Take it. You just need to focus for the drive.</button>';
+    html += '<button class="choice-btn" onclick="goTo(\'sober-observe\')">Say no. You\'re fine to wait it out.</button>';
+  }
+  btnWrap.innerHTML = html;
+  goTo('adderall-trap');
+}
+
+function declinePillImpaired(){ recordDecision('Attempted to decline pill while impaired','good'); goTo('adderall-forced'); }
+
+function triggerPoisoning(isAdderall, inCar){
+  if(isAdderall){ 
+    STATE.tookAddy=true; 
+    if(inCar) { recordDecision('Took unverified pill and drove away alone','bad'); goTo('car-poisoning'); return; }
+    else { recordDecision('Took unverified pill to drive home','bad'); }
+  } else { 
+    recordDecision('Took unverified pill as a sleep aid — alone','bad'); 
+  }
+  goTo('symptoms');
+}
+
+function witnessResponse(choice){
+  STATE.witnessChoice=choice;
+  const stories={
+    check:'You get to Jordan. His skin has a grayish undertone. His breathing is a slow, wet, rattling drag — not sleep.',
+    wait:'Minutes turn to static. Jordan has slid to the floor. His breathing is flatlining.',
+    tell:'You flag down Marcus. He panels up, panicking: "He\'s just drunk, bro. If we call, my family kicks me out."'
+  };
+  document.getElementById('witness-story').textContent=stories[choice];
+  const anxieties={
+    youth:'"If I call 911 my parents find out everything. The cops raid this place. I get expelled. My whole future is dead over one night."',
+    ya:'"If I call 911, my athletic scholarship is gone. Disciplinary action is instant on a police record. I\'m financially ruined."',
+    adult:'"If I call 911, this hits public records. My employment contract has strict clauses. Everything I\'ve built for years vanishes."'
+  };
+  document.getElementById('witness-dilemma').textContent=anxieties[STATE.age]||anxieties.ya;
+  recordDecision(choice==='check'?'Acted directly — evaluated Jordan immediately':'Hesitated or delegated critical response',choice==='check'?'good':'bad');
+  goTo('witness-od');
+}
+
+function callHelp(path,choice){
+  if(STATE.callChoice)return;
+  STATE.callChoice=choice;
+  STATE.path=(path==='witness'?'A':'B');
+  if(choice==='yes'){ recordDecision('Called 911 immediately — chose life over reputation','good'); setupRespond(path); goTo('respond'); }
+  else{ recordDecision('Refused or delayed calling 911','bad'); setupHesitation(path); }
+}
+
+function setupHesitation(path){
+  document.getElementById('hesit-text').textContent=path==='witness'?'Jordan\'s respiratory reflexes fail completely. The window to deliver a reversal is permanently closed.':'Your breathing collapses. You cannot make a sound or force your fingers to the phone.';
+  const btn=document.getElementById('hesit-btn');
+  if(STATE.wentHomeEarly){ btn.textContent='Your vision goes completely blank...'; btn.onclick=()=>{ finish('alone-dead'); }; }
+  else{ btn.textContent='The panic hits too late...'; btn.onclick=()=>{ finish('wait-dead'); }; }
+  goTo('hesitation');
+}
+
+/* ============================================================
+   SELF-OVERDOSE SETUP
+   ============================================================ */
+function setupSelfOD(){
+  const stakes={
+    youth:'"If I scream for help my life is over. My parents will look at me completely differently. Maybe I can fight through this if I just lay down..."',
+    ya:'"If they call an ambulance, my financial aid is instantly audited. A drug incident ruins my degree track. I just need to close my eyes for an hour..."',
+    adult:'"An incident report means public record. My professional license will be revoked. My career is permanently trashed. I can handle this if I just stay quiet..."'
+  };
+  document.getElementById('od-stakes').textContent=stakes[STATE.age]||stakes.ya;
+  const choiceBox=document.getElementById('od-self-choices');
+  if(STATE.wentHomeEarly){
+    choiceBox.innerHTML='<p class="lbl" style="color:var(--danger);padding:0 20px;">You are completely alone in your room.</p><button class="choice-btn" onclick="finish(\'alone-dead\')">Your eyes close automatically...</button>';
+  } else {
+    choiceBox.innerHTML='<button class="choice-btn" onclick="callHelp(\'self\',\'yes\')">Signal someone to get help</button><button class="choice-btn" onclick="callHelp(\'self\',\'no\')">Try to sleep it off</button>';
+  }
+}
+
+/* ============================================================
+   TIMED RESPOND
+   ============================================================ */
+const RESPOND_STEPS=[
+  {id:1,t:'Call 911 / Confirm 911 is called',s:'Say "suspected opioid overdose." Give address. Stay on the line.'},
+  {id:2,t:'Sternal rub — try to wake them',s:'Knuckle hard on the breastbone. No response = critical emergency.'},
+  {id:3,t:'Administer Narcan if available',s:'One spray in one nostril. Can repeat after 2–3 min.'},
+  {id:4,t:'Recovery position',s:'Roll on their side. Airway must stay clear.'},
+  {id:5,t:'Stay with them until EMS arrives',s:'Never leave. Keep them awake. Don\'t give food or water.'},
+];
+let respondTimer=null,respondSecs=120,stepsDone=[];
+
+function setupRespond(path){
+  if(path==='witness'){
+    document.getElementById('respond-intro').textContent=STATE.carriedNarcan
+      ?'Jordan is down. You have the Narcan from the store. 911 is on the line. Tap each step as you act.'
+      :'Jordan is down. 911 is dispatching, but no one has Narcan. Tap each step to attempt airway management while EMS responds.';
+  } else {
+    document.getElementById('respond-intro').textContent='Alex bypasses the panic and dials 911. Paramedics are en route. Help guide her.';
+  }
+  buildRespond();
+}
+
+function buildRespond(){
+  stepsDone=[];respondSecs=120;
+  let html = '';
+  RESPOND_STEPS.forEach(s => {
+    html += '<div class="step" id="rst-' + s.id + '" onclick="completeStep(' + s.id + ')">';
+    html += '<div class="step-num">' + s.id + '</div><div><div class="step-title">' + s.t + '</div><div class="step-sub">' + s.s + '</div></div></div>';
+  });
+  document.getElementById('respond-steps').innerHTML = html;
+  document.getElementById('respond-result').style.display='none';
+  startRespondTimer();
+}
+
+function startRespondTimer(){
+  clearInterval(respondTimer);
+  respondTimer=setInterval(()=>{
+    respondSecs--;
+    const pct=(respondSecs/120)*100;
+    const color=pct>50?'var(--safe)':pct>25?'var(--warn)':'var(--danger)';
+    document.getElementById('timer-fill').style.width=pct+'%';
+    document.getElementById('timer-fill').style.background=color;
+    document.getElementById('timer-clock').textContent=Math.floor(respondSecs/60)+':'+(respondSecs%60).toString().padStart(2,'0');
+    document.getElementById('timer-clock').style.color=color;
+    if(respondSecs<=0){ clearInterval(respondTimer); endRespond(false); }
+  },1000);
+}
+
+function completeStep(id){
+  if(stepsDone.includes(id))return;
+  stepsDone.push(id);
+  document.getElementById('rst-'+id).className='step done';
+  playSuccess();
+  if(stepsDone.length>=5){ clearInterval(respondTimer); endRespond(true); }
+}
+
+function endRespond(success){
+  clearInterval(respondTimer);
+  STATE.respondWin=success;
+  stopHeartbeat();
+  RESPOND_STEPS.forEach(s=>{ if(!stepsDone.includes(s.id)){ const el=document.getElementById('rst-'+s.id); if(el)el.className='step missed'; } });
+
+  let outcome='wait-dead';
+  if(STATE.path==='A'){
+    if(!STATE.carriedNarcan) outcome='witness-dead-no-narcan';
+    else outcome=success?'witness-icu':'witness-dead-delay';
+  } else {
+    if(!STATE.carriedNarcan) outcome='self-dead-no-narcan';
+    else {
+      if(STATE.tookXanax) { outcome = STATE.drinks>=2 ? 'self-dead-combo' : 'self-icu-combo'; }
+      else if(STATE.tookAddy) { outcome = STATE.drinks>=2 ? 'self-icu-addy' : 'self-win'; }
+      else { outcome = success ? 'self-win' : 'self-dead-delay'; }
+    }
+  }
+  const result=document.getElementById('respond-result');
+  result.style.display='block';
+  
+  let resultHtml = '<div style="margin:10px 0;padding:14px 16px;border-radius:var(--r-sm);background:' + (success?'rgba(68,204,136,0.08)':'rgba(255,68,68,0.08)') + ';border:1px solid ' + (success?'rgba(68,204,136,0.22)':'rgba(255,68,68,0.22)') + ';color:' + (success?'var(--safe)':'#ff8888') + ';font-size:.87rem;line-height:1.55;">';
+  resultHtml += (success?'✅ Every step complete. EMS is almost there.':'⚠ '+(5-stepsDone.length)+' step(s) missed. Every step matters in a real overdose.') + '</div>';
+  resultHtml += '<button class="btn btn-surface" onclick="startQuiz(\'' + outcome + '\')" style="margin-top:6px;">Continue →</button>';
+  result.innerHTML = resultHtml;
+}
+
+/* ============================================================
+   QUIZ
+   ============================================================ */
+const QUIZ_DATA=[
+  {q:'A pill with the correct imprint, color, and shape is safe to take.',
+   opts:['True — fakes are easy to spot.','False — counterfeits are indistinguishable.','Depends where you got it.'],
+   correct:1,fb:{right:'Correct. Without lab testing, there is no visual difference.',wrong:'Counterfeit pills are engineered by chemists using professional equipment.'}},
+  {q:'What combination multiplies fentanyl overdose risk the most?',
+   opts:['Fentanyl alone.','Fentanyl + caffeine.','Fentanyl + alcohol + benzos (Xanax).'],
+   correct:2,fb:{right:'Correct. They multiply each other\'s respiratory suppression effects.',wrong:'Alcohol, benzos, and opioids all suppress breathing. Together they multiply — not just add — the effects.'}},
+  {q:'What should you do FIRST when you see an overdose?',
+   opts:['Give Narcan.','Call 911.','Try to wake them.'],
+   correct:1,fb:{right:'Right. Call 911 first so EMS is dispatched and moving while you act.',wrong:'Calling 911 comes first — EMS needs to be in transit. Then administer Narcan and attempt to wake them.'}},
+  {q:'Narcan (naloxone) can harm someone if they aren\'t actually overdosing.',
+   opts:['True — it\'s a powerful drug.','False — it has no effect without opioids present.','Only if they\'re on other medications.'],
+   correct:1,fb:{right:'Correct. Naloxone only binds to opioid receptors. Without opioids present, it does nothing.',wrong:'Naloxone is completely inert without opioids present. If you\'re wrong, no harm done. When in doubt — use it.'}},
+  {q:'The best reason to hesitate before calling 911 in an overdose is:',
+   opts:['Fear of legal trouble.','There is no good reason. Hesitation costs lives.','Not knowing if it\'s really an overdose.'],
+   correct:1,fb:{right:'Correct. Most states have medical amnesty laws. And even without them — a criminal record is recoverable. Death is not.',wrong:'There is no calculation where a life is worth less than a legal record. Most states have amnesty laws. Death is permanent.'}},
+];
+
+let currentQ=0,qAnswered=false,pendingOutcome='';
+function startQuiz(outcome){ pendingOutcome=outcome||''; currentQ=0; STATE.quizScore=0; STATE.quizAnswers=[]; goTo('quiz'); renderQuestion(); }
+function renderQuestion(){
+  qAnswered=false;
+  const q=QUIZ_DATA[currentQ];
+  document.getElementById('quiz-progress-fill').style.width=((currentQ/QUIZ_DATA.length)*100)+'%';
+  document.getElementById('quiz-progress-label').textContent='Question '+(currentQ+1)+' of '+QUIZ_DATA.length;
+  
+  let html = '<h3 style="font-size:1.05rem;font-weight:600;line-height:1.4;margin-bottom:16px;color:var(--text);">' + q.q + '</h3>';
+  for(let i=0; i<q.opts.length; i++){
+    html += '<button class="quiz-opt" id="qo-' + i + '" onclick="answerQ(' + i + ')">' + q.opts[i] + '</button>';
+  }
+  html += '<div class="quiz-feedback" id="qfeedback"></div>';
+  document.getElementById('quiz-container').innerHTML = html;
+  document.getElementById('quiz-btn-wrap').style.display='none';
+}
+function answerQ(idx){
+  if(qAnswered)return; qAnswered=true;
+  const q=QUIZ_DATA[currentQ];
+  const correct=idx===q.correct;
+  if(correct){ STATE.quizScore++; playSuccess(); } else { playWarn(); }
+  
+  for(let i=0; i<q.opts.length; i++){
+    const el=document.getElementById('qo-'+i);
+    if(i===q.correct)el.classList.add('correct');
+    else if(i===idx)el.classList.add('wrong');
+    el.disabled=true;
+  }
+  const fb=document.getElementById('qfeedback');
+  fb.className='quiz-feedback show '+(correct?'correct':'wrong');
+  fb.textContent=correct?q.fb.right:q.fb.wrong;
+  document.getElementById('quiz-next-btn').textContent=(currentQ===QUIZ_DATA.length-1)?'See Final Results →':'Next Question →';
+  document.getElementById('quiz-btn-wrap').style.display='flex';
+}
+function nextQuestion(){ if(currentQ<QUIZ_DATA.length-1){ currentQ++; renderQuestion(); } else{ finish(pendingOutcome); } }
+
+/* ============================================================
+   REFLECTION / ENDINGS
+   ============================================================ */
+function finish(type){
+  goTo('reflection');
+  buildReflection(type);
+}
+
+function buildReflection(type){
+  const total=Math.min(STATE.goodChoices*2,4)+Math.min(STATE.quizScore,5)+(STATE.respondWin?1:0);
+  const ringColor=total>=8?'var(--safe)':total>=5?'var(--warn)':'var(--danger)';
+  const circle=document.getElementById('score-circle');
+  setTimeout(()=>{ if(circle){ circle.style.strokeDashoffset=276-(total/10)*276; circle.style.stroke=ringColor; circle.style.transition='stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1),stroke 0.5s'; }},200);
+  let n=0; const numEl=document.getElementById('score-num'); numEl.style.color=ringColor;
+  const ni=setInterval(()=>{ if(n<total){ n++; numEl.textContent=n; } else clearInterval(ni); },120);
+
+  let coachHtml = '';
+  STATE.decisions.forEach(d=>{
+    coachHtml += '<div class="coach-item"><div class="coach-icon ' + d.type + '">' + (d.type==='good'?'✓':'!') + '</div><div class="coach-text">' + d.text + '</div></div>';
+  });
+  document.getElementById('coaching-items').innerHTML = coachHtml;
+
+  document.getElementById('fatal-stats').style.display=type&&type.includes('dead')?'block':'none';
+  if(type&&type.includes('dead')) playFlatline();
+
+  const hl=document.getElementById('reflect-headline');
+  const lbl=document.getElementById('reflect-path-label');
+  const txt=document.getElementById('lesson-text');
+  const sub=document.getElementById('reflect-sub');
+
+  if(type==='witness-icu'){
+    lbl.textContent='Path A · Partial Reversal';
+    hl.innerHTML='Jordan is in the <span style="color:var(--warn)">ICU.</span>';
+    sub.textContent='He survived — but faces complications.';
+    txt.textContent='You used the Narcan you carried, which bought Jordan critical time. But because he mixed fentanyl with alcohol, the respiratory suppression was massive. He survived, but faces neurological complications from oxygen deprivation.';
+  } else if(type==='witness-dead-delay'){
+    lbl.textContent='Path A · Fatal Delay';
+    hl.innerHTML='Jordan <span style="color:var(--danger)">didn\'t make it.</span>';
+    sub.textContent='You had the tools. Time ran out.';
+    txt.textContent='You had Narcan, but critical response steps were missed or delayed. Every second without oxygen destroys brain tissue. Jordan didn\'t survive the wait.';
+  } else if(type==='witness-dead-no-narcan'){
+    lbl.textContent='Path A · Fatal Absence';
+    hl.innerHTML='Jordan <span style="color:var(--danger)">didn\'t make it.</span>';
+    sub.textContent='Narcan was available. You didn\'t have it.';
+    txt.textContent='Because you didn\'t pick up Narcan at the store, there was nothing anyone could do while waiting for EMS. Fentanyl combined with alcohol stops breathing in minutes. Jordan died before the ambulance arrived.';
+  } else if(type==='self-icu-combo'){
+    lbl.textContent='Path B · Critical Condition';
+    hl.innerHTML='You are in the <span style="color:var(--warn)">ICU.</span>';
+    sub.textContent='Surviving isn\'t luck you can count on twice.';
+    txt.textContent='Alex found the Narcan and used it. But because you mixed fentanyl with alcohol and Xanax, your respiratory system collapsed. You survived, but you will spend weeks in intensive care with neurological complications. This wasn\'t a drug problem. It was a poisoning.';
+  } else if(type==='self-icu-addy'){
+    lbl.textContent='Path B · Critical Condition';
+    hl.innerHTML='You are in the <span style="color:var(--warn)">ICU.</span>';
+    sub.textContent='Surviving isn\'t luck you can count on twice.';
+    txt.textContent='Alex found the Narcan and used it. But because you had heavily mixed fentanyl with alcohol, your respiratory system crashed. You survived, but you will spend weeks in intensive care with neurological complications. This wasn\'t an Adderall pill. It was a counterfeit M30.';
+  } else if(type==='self-dead-no-narcan'){
+    lbl.textContent='Path B · Fatal Absence';
+    hl.innerHTML='You <span style="color:var(--danger)">flatlined.</span>';
+    sub.textContent='Narcan was available. Nobody had it.';
+    txt.textContent='Alex called 911, but because neither of you had Narcan, there was no way to restart your breathing. The paramedics arrived eight minutes later — too late. Narcan costs nothing. It was sitting at the store counter. One box could have changed everything.';
+  } else if(type==='self-dead-combo'){
+    lbl.textContent='Path B · Fatal Combination';
+    hl.innerHTML='You <span style="color:var(--danger)">flatlined.</span>';
+    sub.textContent='Narcan cannot reverse alcohol and benzos.';
+    txt.textContent='Alex administered the Narcan, but you had mixed fentanyl with Xanax and multiple drinks. The combined central nervous system suppression was too massive. Narcan only works on opioids. Your heart stopped before EMS could arrive.';
+  } else if(type==='self-dead-delay' || type==='self-dead'){
+    lbl.textContent='Path B · Fatal Delay';
+    hl.innerHTML='You <span style="color:var(--danger)">flatlined.</span>';
+    sub.textContent='Critical steps were missed.';
+    txt.textContent='Alex tried to help, but critical response steps were missed. Every second without oxygen destroys brain tissue. You didn\'t survive the wait.';
+  } else if(type==='alone-dead'){
+    lbl.textContent='Path C · Isolated';
+    hl.innerHTML='<span style="color:var(--danger)">Permanent flatline.</span>';
+    sub.textContent='You were alone. Nobody knew.';
+    txt.textContent='You took a pill from someone you trusted, alone in your room, thinking it was a sleep aid. There was no one to notice your breathing slow. No one to call. Fentanyl suppresses the reflex to breathe. Your death was recorded silently before morning. This is the most common way fentanyl poisoning happens.';
+  } else if(type==='car-dead'){
+    lbl.textContent='Path D · Isolated Transit';
+    hl.innerHTML='<span style="color:var(--danger)">Permanent flatline.</span>';
+    sub.textContent='You pulled over. Nobody knew.';
+    txt.textContent='You took the pill to sober up and drove away. The fentanyl hit while you were behind the wheel. You pulled over, but because you were alone, there was no one to call 911 and no one to use Narcan. You died on the side of the road.';
+  } else if(type==='witness-win'){
+    lbl.textContent='Path A · The Savior';
+    hl.innerHTML='Jordan <span style="color:var(--safe)">survived.</span>';
+    sub.textContent='Your judgment was intact.';
+    txt.textContent='Because you limited your drinks, your judgment was intact. Because you stopped at the counter and grabbed Narcan, you had the single tool needed to counteract the respiratory arrest before brain damage set in. A permanent recovery was recorded because you prioritized a life over social expectations.';
+  } else if(type==='self-er-survive' || type==='self-win'){
+    lbl.textContent='Path B · Emergency Trauma';
+    hl.innerHTML='You woke up in the <span style="color:var(--warn)">ER.</span>';
+    sub.textContent='You are breathing.';
+    txt.textContent='You chose an unverified alternative capsule to mitigate your system impairment. Alex ignored the house crowd panic and forced an emergency call. Paramedics hit your system with two direct doses of intravenous Naloxone. Your scholarship and records are technically frozen pending reviews, but you are breathing.';
+  } else {
+    lbl.textContent='Path · Hesitation';
+    hl.innerHTML='<span style="color:var(--danger)">Fatal outcome.</span>';
+    sub.textContent='Waiting cost everything.';
+    txt.textContent='The decision to wait — to protect a reputation, avoid legal trouble, hope it would pass — sealed the outcome. Fentanyl suppresses autonomic breathing in under eight minutes. By the time emergency channels were activated, the window was permanently closed.';
+  }
+}
+
+function restartGame(){ location.reload(); }
+</script>
+</body>
+</html>
